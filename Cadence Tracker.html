@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>Cadence</title>
+
+  <!-- iOS Home Screen PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Cadence" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F6F6F5" />
+
+  <!-- Minimal Chronograph Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23141413'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%23F6F6F5' stroke-opacity='0.18' stroke-width='8'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%231A5D4A' stroke-width='8' stroke-dasharray='245 82' stroke-linecap='butt' transform='rotate(-90 90 90)'/%3E%3Ccircle cx='90' cy='90' r='6' fill='%23F6F6F5'/%3E%3C/svg%3E" />
+
+  <!-- Typography: IBM Plex Sans + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Neutral ramp (Graphite-Paper) */
+      --bg: #F6F6F5;
+      --surface: #FFFFFF;
+      --surface-2: #EFEFED;
+      --ink-1: #141413;
+      --ink-2: #52524E;
+      --ink-3: #767670;
+      --border: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.16);
+
+      /* Single Chrome Accent (high contrast) */
+      --accent: #1A5D4A;
+      --accent-hover: #144A3B;
+      --accent-subtle: rgba(26, 93, 74, 0.08);
+
+      /* Moment & Semantic Series Tones (used only inside dial & status) */
+      --series-water: #2B6478;
+      --series-cal: #1A5D4A;
+      --series-creatine: #8C6A2F;
+      --series-move: #B64E32;
+      --danger: #B64E32;
+      --danger-subtle: rgba(182, 78, 50, 0.08);
+
+      /* Strict 4px Scale & Nested Radii */
+      --radius-card: 16px;
+      --radius-control: 8px;
+      --shadow-subtle: 0 1px 2px rgba(20, 20, 19, 0.04);
+
+      /* Motion */
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --t-fast: 150ms;
+      --t-med: 240ms;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink-1);
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(16px + var(--safe-top));
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    /* Top Header */
+    .top-header {
+      padding: 8px 20px 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--ink-1);
+    }
+
+    .date-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ink-2);
+    }
+
+    .cutoff-meta {
+      font-size: 12px;
+      color: var(--ink-3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cutoff-meta.overdue {
+      color: var(--danger);
+    }
+
+    /* 7-Day Strip with Signature 4-Segment Bar */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 0 20px 20px;
+    }
+
+    .day-cell {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink-2);
+      transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+    }
+
+    .day-cell:hover {
+      background: var(--surface-2);
+    }
+
+    .day-cell.active {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-subtle);
+      color: var(--ink-1);
+    }
+
+    .day-dow {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .day-cell.active .day-dow {
+      color: var(--ink-2);
+    }
+
+    .day-num {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* Signature Detail: 4-Segment Pillar Bar */
+    .sig-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      width: 24px;
+      height: 3px;
+      margin-top: 2px;
+    }
+
+    .sig-seg {
+      border-radius: 1px;
+      background: rgba(20, 20, 19, 0.10);
+    }
+
+    .sig-seg.done {
+      background: var(--accent);
+    }
+
+    .sig-seg.missed {
+      background: var(--danger);
+    }
+
+    /* Main Content */
+    main {
+      padding: 0 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+      animation: panelEnter var(--t-med) var(--ease) both;
+    }
+
+    @keyframes panelEnter {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Quiet Surface Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-1);
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ink-3);
+      margin: 0;
+    }
+
+    /* ==================== THE MOMENT: CHRONOGRAPH DIAL ==================== */
+    .chronograph-card {
+      padding: 24px 20px 20px;
+      gap: 20px;
+    }
+
+    .chrono-layout {
+      display: grid;
+      grid-template-columns: 148px 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .dial-wrap {
+      position: relative;
+      width: 148px;
+      height: 148px;
+      flex-shrink: 0;
+    }
+
+    .dial-svg {
+      width: 148px;
+      height: 148px;
+      display: block;
+    }
+
+    .dial-arc {
+      transition: stroke-dashoffset 420ms var(--ease);
+    }
+
+    .dial-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .dial-score {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--ink-1);
+    }
+
+    .dial-caption {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 4px;
+    }
+
+    .chrono-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-2);
+      min-width: 0;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-val {
+      font-size: 13px;
+      color: var(--ink-1);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .status-strip {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .status-strip.alert {
+      color: var(--danger);
+    }
+
+    .status-strip.complete {
+      color: var(--accent);
+    }
+
+    /* ==================== ASYMMETRIC METRIC GRID ==================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 12px;
+    }
+
+    .compact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-figure {
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--ink-1);
+    }
+
+    .stat-unit {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ink-3);
+      margin-left: 4px;
+    }
+
+    /* Linear Meter (GPU-composited scaleX) */
+    .meter-track {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 320ms var(--ease);
+    }
+
+    .meter-fill.water { background: var(--series-water); }
+    .meter-fill.danger { background: var(--danger); }
+
+    /* Buttons (Quiet Chrome + One Accent) */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-1);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-quiet {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ink-2);
+      padding: 0 8px;
+    }
+
+    .btn-quiet:hover {
+      background: var(--surface-2);
+      color: var(--ink-1);
+    }
+
+    .btn-danger-text {
+      color: var(--danger);
+      border-color: rgba(182, 78, 50, 0.24);
+      background: var(--danger-subtle);
+    }
+
+    .btn-full {
+      width: 100%;
+      height: 40px;
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    /* 2-a-Day Session Rows */
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .session-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .session-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .session-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+
+    .session-index.done {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .session-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .session-name.empty {
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    .session-meta {
+      font-size: 12px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    /* Macro Table Row */
+    .macro-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .macro-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .macro-label {
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .macro-val {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-1);
+    }
+
+    /* Forms */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="time"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      background: var(--bg);
+      color: var(--ink-1);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+    }
+
+    textarea {
+      height: auto;
+      min-height: 76px;
+      padding: 12px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    /* Photo Picker */
+    .photo-picker {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-control);
+      background: var(--bg);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+    }
+
+    .photo-picker:hover {
+      border-color: var(--ink-2);
+      background: var(--surface-2);
+    }
+
+    .photo-picker img {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    /* Logged Items List */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .log-row:first-child {
+      padding-top: 0;
+    }
+
+    .log-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .log-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .log-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-1);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-meta {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin: 2px 0 0;
+    }
+
+    .quiet-tag {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-left: 8px;
+      font-weight: 400;
+    }
+
+    .empty-note {
+      font-size: 13px;
+      color: var(--ink-3);
+      padding: 12px 0 4px;
+      margin: 0;
+    }
+
+    .helper-copy {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      margin: 0;
+    }
+
+    .helper-copy a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Bottom Navigation (Quiet, Consistent 18px 1.5-stroke icons) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: rgba(246, 246, 245, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 12px calc(8px + var(--safe-bottom));
+      z-index: 40;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--ink-3);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--t-fast) var(--ease);
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.5;
+    }
+
+    .nav-item.active {
+      color: var(--ink-1);
+    }
+
+    .nav-item.active svg {
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      width: calc(100% - 40px);
+      max-width: 480px;
+      background: var(--ink-1);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      border-radius: var(--radius-control);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(20, 20, 19, 0.14);
+      z-index: 100;
+      transition: transform var(--t-med) var(--ease);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.warn {
+      background: var(--danger);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-control);
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--ink-1);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke-width: 1.5;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 390px) {
+      .chrono-layout {
+        grid-template-columns: 128px 1fr;
+        gap: 16px;
+      }
+      .dial-wrap, .dial-svg {
+        width: 128px;
+        height: 128px;
+      }
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-group">
+        <h1 class="brand">Cadence</h1>
+        <span id="dateLabel" class="date-label">Today</span>
+      </div>
+      <div id="cutoffMeta" class="cutoff-meta mono">Cutoff 20:30</div>
+    </header>
+
+    <nav id="weekStrip" class="week-strip" aria-label="Last 7 days"></nav>
+
+    <main>
+      <!-- ==================== TODAY TAB ==================== -->
+      <section id="tab-today" class="tab-panel active">
+        <!-- The Bright Moment: 4-Quadrant Chronograph Dial -->
+        <article class="card chronograph-card">
+          <div class="chrono-layout">
+            <div class="dial-wrap" aria-label="Daily pillars progress">
+              <svg class="dial-svg" viewBox="0 0 148 148">
+                <!-- Background tracks (4 quadrants with crisp gaps) -->
+                <circle cx="74" cy="74" r="60" fill="none" stroke="rgba(20,20,19,0.07)" stroke-width="8" stroke-dasharray="84.2 10" stroke-dashoffset="0" transform="rotate(-85 74 74)" />
+                <circle cx="74" cy="74" r="60" fill="none" stroke="rgba(20,20,19,0.07)" stroke-width="8" stroke-dasharray="84.2 10" stroke-dashoffset="0" transform="rotate(5 74 74)" />
+                <circle cx="74" cy="74" r="60" fill="none" stroke="rgba(20,20,19,0.07)" stroke-width="8" stroke-dasharray="84.2 10" stroke-dashoffset="0" transform="rotate(95 74 74)" />
+                <circle cx="74" cy="74" r="60" fill="none" stroke="rgba(20,20,19,0.07)" stroke-width="8" stroke-dasharray="84.2 10" stroke-dashoffset="0" transform="rotate(185 74 74)" />
+
+                <!-- Inner calibration ring -->
+                <circle cx="74" cy="74" r="48" fill="none" stroke="rgba(20,20,19,0.08)" stroke-width="1" stroke-dasharray="2 6" />
+
+                <!-- Active quadrant arcs (max arc length = 84.2) -->
+                <circle id="arcWater" class="dial-arc" cx="74" cy="74" r="60" fill="none" stroke="#2B6478" stroke-width="8" stroke-dasharray="84.2 377" stroke-dashoffset="84.2" transform="rotate(-85 74 74)" />
+                <circle id="arcCal" class="dial-arc" cx="74" cy="74" r="60" fill="none" stroke="#1A5D4A" stroke-width="8" stroke-dasharray="84.2 377" stroke-dashoffset="84.2" transform="rotate(5 74 74)" />
+                <circle id="arcCreatine" class="dial-arc" cx="74" cy="74" r="60" fill="none" stroke="#8C6A2F" stroke-width="8" stroke-dasharray="84.2 377" stroke-dashoffset="84.2" transform="rotate(95 74 74)" />
+                <circle id="arcMove" class="dial-arc" cx="74" cy="74" r="60" fill="none" stroke="#B64E32" stroke-width="8" stroke-dasharray="84.2 377" stroke-dashoffset="84.2" transform="rotate(185 74 74)" />
+              </svg>
+              <div class="dial-center">
+                <div id="dialScore" class="dial-score mono">0/4</div>
+                <div class="dial-caption">Complete</div>
+              </div>
+            </div>
+
+            <div class="chrono-legend">
+              <div class="legend-row">
+                <span class="legend-left"><span class="legend-dot" style="background:#2B6478"></span>Hydration</span>
+                <span id="legWater" class="legend-val mono">0 ml</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-left"><span class="legend-dot" style="background:#1A5D4A"></span>Calories</span>
+                <span id="legCal" class="legend-val mono">0 kcal</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-left"><span class="legend-dot" style="background:#8C6A2F"></span>Creatine</span>
+                <span id="legCreatine" class="legend-val mono">0g</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-left"><span class="legend-dot" style="background:#B64E32"></span>Sessions</span>
+                <span id="legMove" class="legend-val mono">0/2</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="statusStrip" class="status-strip">
+            <span id="statusText">Checking daily targets</span>
+          </div>
+        </article>
+
+        <!-- Asymmetric Split: Hydration + Creatine -->
+        <div class="split-grid">
+          <article class="compact-card">
+            <div class="card-head">
+              <h2 class="card-title">Hydration</h2>
+              <span id="waterTargetText" class="card-sub mono">3,000 ml</span>
+            </div>
+            <div>
+              <div class="stat-figure mono"><span id="waterVal">0</span><span class="stat-unit">ml</span></div>
+            </div>
+            <div class="meter-track"><div id="waterMeter" class="meter-fill water"></div></div>
+            <div class="btn-row">
+              <button class="btn btn-sm mono" onclick="addWater(250)">+250</button>
+              <button class="btn btn-sm mono" onclick="addWater(500)">+500</button>
+              <button class="btn btn-sm btn-quiet" onclick="undoWater()">Undo</button>
+            </div>
+          </article>
+
+          <article class="compact-card">
+            <div class="card-head">
+              <h2 class="card-title">Creatine</h2>
+              <span id="creatineStreak" class="card-sub mono">0d streak</span>
+            </div>
+            <div>
+              <div id="creatineStatus" class="stat-figure mono">0<span class="stat-unit">/ 5g</span></div>
+            </div>
+            <button id="creatineBtn" class="btn btn-full" onclick="toggleCreatine()">Log 5g</button>
+          </article>
+        </div>
+
+        <!-- Calories Summary -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Calories</h2>
+            </div>
+            <span id="calTargetText" class="card-sub mono">Target 2,400 kcal</span>
+          </div>
+          <div class="card-head" style="align-items: flex-end;">
+            <div class="stat-figure mono"><span id="calVal">0</span><span class="stat-unit">kcal</span></div>
+            <button class="btn btn-sm" onclick="switchTab('nutrition')">Log meal</button>
+          </div>
+          <div class="meter-track"><div id="calMeter" class="meter-fill"></div></div>
+          <div class="macro-row">
+            <div class="macro-cell">
+              <span class="macro-label">Protein</span>
+              <span id="macroP" class="macro-val mono">0g</span>
+            </div>
+            <div class="macro-cell">
+              <span class="macro-label">Carbs</span>
+              <span id="macroC" class="macro-val mono">0g</span>
+            </div>
+            <div class="macro-cell">
+              <span class="macro-label">Fat</span>
+              <span id="macroF" class="macro-val mono">0g</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2-a-Day Activity Summary -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Physical activity</h2>
+            <button class="btn btn-sm" onclick="switchTab('activity')">Log or sync</button>
+          </div>
+          <div id="sessionList" class="session-list"></div>
+        </article>
+      </section>
+
+      <!-- ==================== NUTRITION TAB ==================== -->
+      <section id="tab-nutrition" class="tab-panel">
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Meal estimator</h2>
+            <span id="estimatorMode" class="card-sub mono">Offline text</span>
+          </div>
+
+          <label class="photo-picker" for="mealPhotoInput">
+            <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMealPhoto(event)" />
+            <img id="mealPhotoPreview" class="hidden" alt="Meal preview" />
+            <div id="photoPlaceholder">
+              <div style="font-size:14px; font-weight:500; color:var(--ink-1);">Add meal photo</div>
+              <div style="font-size:12px; color:var(--ink-3); margin-top:2px;">Optional — analyzed when Gemini key is set</div>
+            </div>
+          </label>
+          <button id="clearPhotoBtn" class="btn btn-quiet btn-sm hidden" onclick="clearMealPhoto()" style="align-self:flex-start;">Remove photo</button>
+
+          <div class="field">
+            <label for="mealDescInput">Meal description</label>
+            <textarea id="mealDescInput" placeholder="200g grilled chicken, 1 cup jasmine rice, half an avocado, flat white"></textarea>
+          </div>
+
+          <button id="estimateBtn" class="btn btn-primary btn-full" onclick="estimateMeal()">Estimate nutrition</button>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Meal details</h2>
+            <span class="card-sub">Edit before saving</span>
+          </div>
+
+          <div class="field">
+            <label for="mealName">Name</label>
+            <input id="mealName" type="text" placeholder="Chicken rice bowl" />
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="mealCalories">Calories (kcal)</label>
+              <input id="mealCalories" type="number" inputmode="numeric" placeholder="620" class="mono" />
+            </div>
+            <div class="field">
+              <label for="mealTime">Meal</label>
+              <select id="mealTime">
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Dinner</option>
+                <option>Snack</option>
+                <option>Shake</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row-3">
+            <div class="field">
+              <label for="mealProtein">Protein (g)</label>
+              <input id="mealProtein" type="number" inputmode="numeric" placeholder="45" class="mono" />
+            </div>
+            <div class="field">
+              <label for="mealCarbs">Carbs (g)</label>
+              <input id="mealCarbs" type="number" inputmode="numeric" placeholder="60" class="mono" />
+            </div>
+            <div class="field">
+              <label for="mealFat">Fat (g)</label>
+              <input id="mealFat" type="number" inputmode="numeric" placeholder="18" class="mono" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="saveMeal()">Save meal</button>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Logged meals</h2>
+            <span id="mealCountMeta" class="card-sub mono">0</span>
+          </div>
+          <div id="mealLogList" class="log-list"></div>
+        </article>
+      </section>
+
+      <!-- ==================== ACTIVITY TAB ==================== -->
+      <section id="tab-activity" class="tab-panel">
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Garmin Connect import</h2>
+            <span class="card-sub mono">CSV · TCX · GPX</span>
+          </div>
+
+          <div class="btn-row">
+            <label class="btn btn-primary" style="flex:1; cursor:pointer;">
+              Import Garmin file
+              <input id="garminFileInput" type="file" accept=".csv,.tcx,.gpx,.xml" class="hidden" onchange="handleGarminFile(event)" />
+            </label>
+            <button class="btn" onclick="simulateGarminSync()">Sample import</button>
+          </div>
+
+          <p class="helper-copy">
+            Export an activity from Garmin Connect as TCX, GPX, or Activities CSV and import it here. Imported sessions count directly toward your daily target.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Manual session</h2>
+            <span class="card-sub">Counts toward daily goal</span>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="actType">Activity</label>
+              <select id="actType">
+                <option>Running</option>
+                <option>Strength training</option>
+                <option>Walking</option>
+                <option>Cycling</option>
+                <option>Swimming</option>
+                <option>Conditioning</option>
+                <option>Mobility</option>
+                <option>Sport</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="actDuration">Duration (min)</label>
+              <input id="actDuration" type="number" inputmode="numeric" value="45" class="mono" />
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="actTitle">Title</label>
+              <input id="actTitle" type="text" placeholder="Morning 5K" />
+            </div>
+            <div class="field">
+              <label for="actBurn">Energy (kcal)</label>
+              <input id="actBurn" type="number" inputmode="numeric" placeholder="320" class="mono" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="saveManualActivity()">Log session</button>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Sessions logged</h2>
+            <span id="actCountMeta" class="card-sub mono">0 / 2</span>
+          </div>
+          <div id="activityLogList" class="log-list"></div>
+        </article>
+      </section>
+
+      <!-- ==================== ALERTS & WIDGET TAB ==================== -->
+      <section id="tab-settings" class="tab-panel">
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Missed-goal alerts</h2>
+            <span id="notifStatus" class="card-sub">Not enabled</span>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="cutoffInput">Daily cutoff</label>
+              <input id="cutoffInput" type="time" value="20:30" class="mono" onchange="saveSettings()" />
+            </div>
+            <div class="field">
+              <label for="alertsEnabled">Status</label>
+              <select id="alertsEnabled" onchange="saveSettings()">
+                <option value="true">Active</option>
+                <option value="false">Paused</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" style="flex:1" onclick="requestNotifPermission()">Enable notifications</button>
+            <button class="btn btn-danger-text" onclick="testFailureAlert()">Test alert</button>
+          </div>
+
+          <p class="helper-copy">
+            On iPhone (iOS 16.4+), add Cadence to your Home Screen from Safari and launch it from the icon before enabling notifications.
+          </p>
+        </article>
+
+        <!-- iPhone Widget Sync Bridge -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">iPhone Home Screen widget</h2>
+            <span class="card-sub mono">Scriptable</span>
+          </div>
+          <p class="helper-copy">
+            Send today's live numbers to your Cadence iPhone widget via Scriptable, or copy the widget payload to your clipboard.
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" style="flex:1" onclick="syncToScriptableWidget()">Sync to iPhone widget</button>
+            <button class="btn" onclick="copyWidgetPayload()">Copy snapshot</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Daily targets</h2>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="targetWater">Hydration (ml)</label>
+              <input id="targetWater" type="number" inputmode="numeric" class="mono" onchange="saveSettings()" />
+            </div>
+            <div class="field">
+              <label for="targetCalories">Calories (kcal)</label>
+              <input id="targetCalories" type="number" inputmode="numeric" class="mono" onchange="saveSettings()" />
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="targetCreatine">Creatine (g)</label>
+              <input id="targetCreatine" type="number" inputmode="numeric" class="mono" onchange="saveSettings()" />
+            </div>
+            <div class="field">
+              <label for="targetActivities">Sessions per day</label>
+              <input id="targetActivities" type="number" inputmode="numeric" class="mono" onchange="saveSettings()" />
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Gemini photo key</h2>
+            <span class="card-sub">Stored on device</span>
+          </div>
+          <div class="field">
+            <label for="geminiKeyInput">API key</label>
+            <input id="geminiKeyInput" type="password" placeholder="AIza..." class="mono" onchange="saveSettings()" />
+          </div>
+          <p class="helper-copy">
+            Optional key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> to analyze meal photos with Gemini 2.5 Flash.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Backup</h2>
+          </div>
+          <div class="btn-row">
+            <button class="btn" style="flex:1" onclick="exportBackup()">Export JSON</button>
+            <label class="btn" style="flex:1; cursor:pointer;">
+              Import JSON
+              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+            </label>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="today" onclick="switchTab('today')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        Today
+      </button>
+      <button class="nav-item" data-tab="nutrition" onclick="switchTab('nutrition')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        Nutrition
+      </button>
+      <button class="nav-item" data-tab="activity" onclick="switchTab('activity')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Activity
+      </button>
+      <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        Alerts
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'cadence_app_v1';
+    const ARC_MAX = 84.2;
+
+    const DEFAULT_SETTINGS = {
+      waterTarget: 3000,
+      calorieTarget: 2400,
+      creatineTarget: 5,
+      activityTarget: 2,
+      cutoffTime: '20:30',
+      alertsEnabled: true,
+      geminiApiKey: ''
+    };
+
+    function getLocalDateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { settings: { ...DEFAULT_SETTINGS }, days: {}, lastAlertDate: '' };
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+          days: parsed.days || {},
+          lastAlertDate: parsed.lastAlertDate || ''
+        };
+      } catch {
+        return { settings: { ...DEFAULT_SETTINGS }, days: {}, lastAlertDate: '' };
+      }
+    }
+
+    let store = loadStore();
+    let selectedDate = getLocalDateKey(0);
+    let pendingMealImageDataUrl = null;
+    let pendingMealImageBase64 = null;
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch {
+        showToast('Storage nearly full — export a JSON backup', true);
+      }
+    }
+
+    function getDayData(dateKey = selectedDate) {
+      if (!store.days[dateKey]) {
+        store.days[dateKey] = { waterLogs: [], creatineTaken: false, meals: [], activities: [] };
+      }
+      return store.days[dateKey];
+    }
+
+    // ==================== METRICS ====================
+    function getDayMetrics(dateKey) {
+      const d = store.days[dateKey] || { waterLogs: [], creatineTaken: false, meals: [], activities: [] };
+      const s = store.settings;
+      const water = (d.waterLogs || []).reduce((sum, x) => sum + x, 0);
+      const calories = (d.meals || []).reduce((sum, m) => sum + (Number(m.calories) || 0), 0);
+      const protein = (d.meals || []).reduce((sum, m) => sum + (Number(m.protein) || 0), 0);
+      const carbs = (d.meals || []).reduce((sum, m) => sum + (Number(m.carbs) || 0), 0);
+      const fat = (d.meals || []).reduce((sum, m) => sum + (Number(m.fat) || 0), 0);
+      const activitiesCount = (d.activities || []).length;
+
+      const waterPct = Math.min(1, water / Math.max(1, s.waterTarget));
+      const calPct = Math.min(1, calories / Math.max(1, s.calorieTarget));
+      const creatinePct = d.creatineTaken ? 1 : 0;
+      const actPct = Math.min(1, activitiesCount / Math.max(1, s.activityTarget));
+
+      const waterMet = water >= s.waterTarget;
+      const creatineMet = !!d.creatineTaken;
+      const caloriesMet = calories >= Math.round(s.calorieTarget * 0.8);
+      const activityMet = activitiesCount >= s.activityTarget;
+
+      const flags = [waterMet, caloriesMet, creatineMet, activityMet];
+      const metCount = flags.filter(Boolean).length;
+
+      const missing = [];
+      if (!waterMet) missing.push(`${Math.max(0, s.waterTarget - water).toLocaleString()} ml water`);
+      if (!caloriesMet) missing.push(`${Math.max(0, Math.round(s.calorieTarget * 0.8) - calories).toLocaleString()} kcal`);
+      if (!creatineMet) missing.push(`${s.creatineTarget}g creatine`);
+      if (!activityMet) missing.push(`${s.activityTarget - activitiesCount} ${s.activityTarget - activitiesCount === 1 ? 'session' : 'sessions'}`);
+
+      return {
+        water, calories, protein, carbs, fat, activitiesCount,
+        waterPct, calPct, creatinePct, actPct,
+        waterMet, caloriesMet, creatineMet, activityMet,
+        flags, metCount, missing
+      };
+    }
+
+    function computeCreatineStreak() {
+      let streak = 0;
+      const todayKey = getLocalDateKey(0);
+      let offset = store.days[todayKey]?.creatineTaken ? 0 : -1;
+      while (offset > -365) {
+        if (store.days[getLocalDateKey(offset)]?.creatineTaken) {
+          streak++;
+          offset--;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    // ==================== RENDERING ====================
+    function renderAll() {
+      renderHeaderAndWeek();
+      renderTodayTab();
+      renderNutritionTab();
+      renderActivityTab();
+      renderSettingsTab();
+    }
+
+    function renderHeaderAndWeek() {
+      const todayKey = getLocalDateKey(0);
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const formatted = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('dateLabel').textContent = selectedDate === todayKey ? `Today, ${formatted}` : formatted;
+
+      const cutoffEl = document.getElementById('cutoffMeta');
+      cutoffEl.textContent = `Cutoff ${store.settings.cutoffTime}`;
+      const now = new Date();
+      const [ch, cm] = store.settings.cutoffTime.split(':').map(Number);
+      const isPast = selectedDate === todayKey && (now.getHours() > ch || (now.getHours() === ch && now.getMinutes() >= cm));
+      const metrics = getDayMetrics(selectedDate);
+      cutoffEl.classList.toggle('overdue', isPast && metrics.metCount < 4);
+
+      const strip = document.getElementById('weekStrip');
+      strip.innerHTML = '';
+      for (let i = -6; i <= 0; i++) {
+        const key = getLocalDateKey(i);
+        const [ky, km, kd] = key.split('-').map(Number);
+        const kDate = new Date(ky, km - 1, kd);
+        const dow = kDate.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
+        const info = getDayMetrics(key);
+        const isPastDay = key < todayKey;
+
+        const btn = document.createElement('button');
+        btn.className = 'day-cell' + (key === selectedDate ? ' active' : '');
+        btn.onclick = () => { selectedDate = key; renderAll(); };
+
+        const segsHtml = info.flags.map(done => {
+          const cls = done ? 'done' : (isPastDay ? 'missed' : '');
+          return `<span class="sig-seg ${cls}"></span>`;
+        }).join('');
+
+        btn.innerHTML = `
+          <span class="day-dow">${dow}</span>
+          <span class="day-num mono">${kd}</span>
+          <span class="sig-bar" aria-hidden="true">${segsHtml}</span>
+        `;
+        strip.appendChild(btn);
+      }
+    }
+
+    function renderTodayTab() {
+      const s = store.settings;
+      const day = getDayData(selectedDate);
+      const m = getDayMetrics(selectedDate);
+
+      // Chronograph Dial
+      document.getElementById('arcWater').style.strokeDashoffset = (ARC_MAX * (1 - m.waterPct)).toFixed(2);
+      document.getElementById('arcCal').style.strokeDashoffset = (ARC_MAX * (1 - m.calPct)).toFixed(2);
+      document.getElementById('arcCreatine').style.strokeDashoffset = (ARC_MAX * (1 - m.creatinePct)).toFixed(2);
+      document.getElementById('arcMove').style.strokeDashoffset = (ARC_MAX * (1 - m.actPct)).toFixed(2);
+
+      document.getElementById('dialScore').textContent = `${m.metCount}/4`;
+      document.getElementById('legWater').textContent = `${m.water.toLocaleString()} ml`;
+      document.getElementById('legCal').textContent = `${m.calories.toLocaleString()} kcal`;
+      document.getElementById('legCreatine').textContent = day.creatineTaken ? `${s.creatineTarget}g` : '0g';
+      document.getElementById('legMove').textContent = `${m.activitiesCount}/${s.activityTarget}`;
+
+      // Status Strip
+      const strip = document.getElementById('statusStrip');
+      const statusText = document.getElementById('statusText');
+      const now = new Date();
+      const [ch, cm] = s.cutoffTime.split(':').map(Number);
+      const pastCutoff = selectedDate === getLocalDateKey(0) && (now.getHours() > ch || (now.getHours() === ch && now.getMinutes() >= cm));
+
+      strip.classList.remove('alert', 'complete');
+      if (m.metCount === 4) {
+        strip.classList.add('complete');
+        statusText.textContent = 'All four targets logged for the day';
+      } else if (pastCutoff || selectedDate < getLocalDateKey(0)) {
+        strip.classList.add('alert');
+        statusText.textContent = `Missed: ${m.missing.join(', ')}`;
+      } else {
+        statusText.textContent = `Remaining: ${m.missing.join(', ')}`;
+      }
+
+      // Hydration
+      document.getElementById('waterVal').textContent = m.water.toLocaleString();
+      document.getElementById('waterTargetText').textContent = `${s.waterTarget.toLocaleString()} ml`;
+      document.getElementById('waterMeter').style.transform = `scaleX(${m.waterPct})`;
+
+      // Creatine
+      const streak = computeCreatineStreak();
+      document.getElementById('creatineStreak').textContent = `${streak}d streak`;
+      document.getElementById('creatineStatus').innerHTML = `${day.creatineTaken ? s.creatineTarget : 0}<span class="stat-unit">/ ${s.creatineTarget}g</span>`;
+      const cBtn = document.getElementById('creatineBtn');
+      if (day.creatineTaken) {
+        cBtn.className = 'btn btn-primary btn-full';
+        cBtn.textContent = `Logged ${s.creatineTarget}g`;
+      } else {
+        cBtn.className = 'btn btn-full';
+        cBtn.textContent = `Log ${s.creatineTarget}g`;
+      }
+
+      // Calories
+      document.getElementById('calVal').textContent = m.calories.toLocaleString();
+      document.getElementById('calTargetText').textContent = `Target ${s.calorieTarget.toLocaleString()} kcal`;
+      const calMeter = document.getElementById('calMeter');
+      calMeter.style.transform = `scaleX(${m.calPct})`;
+      calMeter.classList.toggle('danger', m.calories > s.calorieTarget * 1.15);
+      document.getElementById('macroP').textContent = `${m.protein}g`;
+      document.getElementById('macroC').textContent = `${m.carbs}g`;
+      document.getElementById('macroF').textContent = `${m.fat}g`;
+
+      // Physical Activity Rows
+      const listEl = document.getElementById('sessionList');
+      listEl.innerHTML = '';
+      const totalSlots = Math.max(s.activityTarget, day.activities.length);
+      for (let i = 0; i < totalSlots; i++) {
+        const act = day.activities[i];
+        const row = document.createElement('div');
+        row.className = 'session-row';
+        if (act) {
+          row.innerHTML = `
+            <div class="session-left">
+              <span class="session-index done mono">${i + 1}</span>
+              <span class="session-name">${escapeHtml(act.title || act.type)}</span>
+            </div>
+            <span class="session-meta mono">${act.duration} min · ${act.source === 'garmin' ? 'Garmin' : 'Manual'}</span>
+          `;
+        } else {
+          row.innerHTML = `
+            <div class="session-left">
+              <span class="session-index mono">${i + 1}</span>
+              <span class="session-name empty">Session ${i + 1} not logged</span>
+            </div>
+            <span class="session-meta">Pending</span>
+          `;
+        }
+        listEl.appendChild(row);
+      }
+    }
+
+    function renderNutritionTab() {
+      const day = getDayData(selectedDate);
+      document.getElementById('estimatorMode').textContent = store.settings.geminiApiKey ? 'Gemini 2.5 Flash' : 'Offline text';
+      document.getElementById('mealCountMeta').textContent = String(day.meals.length);
+
+      const list = document.getElementById('mealLogList');
+      list.innerHTML = '';
+      if (!day.meals.length) {
+        list.innerHTML = `<p class="empty-note">No meals logged for this day</p>`;
+        return;
+      }
+
+      day.meals.forEach((meal, idx) => {
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        row.innerHTML = `
+          <div class="log-left">
+            ${meal.thumb ? `<img class="log-thumb" src="${meal.thumb}" alt="Meal" />` : ''}
+            <div style="min-width:0">
+              <p class="log-title">${escapeHtml(meal.name)}<span class="quiet-tag">${escapeHtml(meal.mealType || '')}</span></p>
+              <p class="log-meta mono">${meal.calories} kcal · P ${meal.protein}g · C ${meal.carbs}g · F ${meal.fat}g</p>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="deleteMeal(${idx})" aria-label="Remove meal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderActivityTab() {
+      const day = getDayData(selectedDate);
+      document.getElementById('actCountMeta').textContent = `${day.activities.length} / ${store.settings.activityTarget}`;
+      const list = document.getElementById('activityLogList');
+      list.innerHTML = '';
+
+      if (!day.activities.length) {
+        list.innerHTML = `<p class="empty-note">No sessions logged yet</p>`;
+        return;
+      }
+
+      day.activities.forEach((act, idx) => {
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        const distPart = act.distanceKm ? ` · ${act.distanceKm} km` : '';
+        const burnPart = act.calories ? ` · ${act.calories} kcal` : '';
+        row.innerHTML = `
+          <div class="log-left">
+            <div style="min-width:0">
+              <p class="log-title">${escapeHtml(act.title || act.type)}${act.source === 'garmin' ? '<span class="quiet-tag">Garmin</span>' : ''}</p>
+              <p class="log-meta mono">${escapeHtml(act.type)} · ${act.duration} min${distPart}${burnPart}</p>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="deleteActivity(${idx})" aria-label="Remove session">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderSettingsTab() {
+      const s = store.settings;
+      document.getElementById('cutoffInput').value = s.cutoffTime;
+      document.getElementById('alertsEnabled').value = String(s.alertsEnabled);
+      document.getElementById('targetWater').value = s.waterTarget;
+      document.getElementById('targetCalories').value = s.calorieTarget;
+      document.getElementById('targetCreatine').value = s.creatineTarget;
+      document.getElementById('targetActivities').value = s.activityTarget;
+      document.getElementById('geminiKeyInput').value = s.geminiApiKey || '';
+
+      const statusEl = document.getElementById('notifStatus');
+      if (!('Notification' in window)) {
+        statusEl.textContent = 'Add to Home Screen first';
+      } else if (Notification.permission === 'granted') {
+        statusEl.textContent = 'Enabled';
+      } else if (Notification.permission === 'denied') {
+        statusEl.textContent = 'Blocked in iOS Settings';
+      } else {
+        statusEl.textContent = 'Not enabled';
+      }
+    }
+
+    // ==================== ACTIONS ====================
+    function addWater(ml) {
+      getDayData(selectedDate).waterLogs.push(ml);
+      saveStore();
+      renderAll();
+      showToast(`Added ${ml} ml water`);
+    }
+
+    function undoWater() {
+      const day = getDayData(selectedDate);
+      if (!day.waterLogs.length) return;
+      const removed = day.waterLogs.pop();
+      saveStore();
+      renderAll();
+      showToast(`Removed ${removed} ml`);
+    }
+
+    function toggleCreatine() {
+      const day = getDayData(selectedDate);
+      day.creatineTaken = !day.creatineTaken;
+      saveStore();
+      renderAll();
+      showToast(day.creatineTaken ? `Logged ${store.settings.creatineTarget}g creatine` : 'Creatine cleared');
+    }
+
+    // ==================== NUTRITION & ESTIMATOR ====================
+    function handleMealPhoto(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 768;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const fullDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          pendingMealImageBase64 = fullDataUrl.split(',')[1];
+
+          const tCanvas = document.createElement('canvas');
+          tCanvas.width = 120;
+          tCanvas.height = Math.round((h / w) * 120);
+          tCanvas.getContext('2d').drawImage(img, 0, 0, tCanvas.width, tCanvas.height);
+          pendingMealImageDataUrl = tCanvas.toDataURL('image/jpeg', 0.65);
+
+          const preview = document.getElementById('mealPhotoPreview');
+          preview.src = fullDataUrl;
+          preview.classList.remove('hidden');
+          document.getElementById('photoPlaceholder').classList.add('hidden');
+          document.getElementById('clearPhotoBtn').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearMealPhoto() {
+      pendingMealImageDataUrl = null;
+      pendingMealImageBase64 = null;
+      document.getElementById('mealPhotoInput').value = '';
+      document.getElementById('mealPhotoPreview').classList.add('hidden');
+      document.getElementById('photoPlaceholder').classList.remove('hidden');
+      document.getElementById('clearPhotoBtn').classList.add('hidden');
+    }
+
+    async function estimateMeal() {
+      const desc = document.getElementById('mealDescInput').value.trim();
+      if (!desc && !pendingMealImageBase64) {
+        showToast('Add a photo or meal description first', true);
+        return;
+      }
+
+      const btn = document.getElementById('estimateBtn');
+      const apiKey = (store.settings.geminiApiKey || '').trim();
+
+      if (apiKey) {
+        btn.disabled = true;
+        btn.textContent = 'Estimating...';
+        try {
+          const parts = [{
+            text: `Estimate nutrition for this meal. Description: "${desc || 'See attached photo'}". Return ONLY valid JSON with keys: mealName (string), calories (integer), protein (integer), carbs (integer), fat (integer).`
+          }];
+          if (pendingMealImageBase64) {
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: pendingMealImageBase64 } });
+          }
+
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
+            }
+          );
+
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          fillMealForm(parsed);
+          showToast('Estimate ready — review and save');
+        } catch {
+          showToast('Gemini request failed — using text estimate', true);
+          if (desc) fillMealForm(offlineEstimateMeal(desc));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Estimate nutrition';
+        }
+      } else {
+        if (!desc && pendingMealImageBase64) {
+          showToast('Add a Gemini key in Alerts to analyze photos', true);
+          return;
+        }
+        fillMealForm(offlineEstimateMeal(desc));
+        showToast('Offline estimate calculated');
+      }
+    }
+
+    function offlineEstimateMeal(text) {
+      const t = text.toLowerCase();
+      const db = [
+        { k: ['chicken breast', 'grilled chicken', 'chicken'], cal: 280, p: 44, c: 0, f: 6 },
+        { k: ['salmon', 'fish'], cal: 340, p: 36, c: 0, f: 20 },
+        { k: ['steak', 'beef', 'mince'], cal: 380, p: 38, c: 0, f: 24 },
+        { k: ['egg', 'eggs', 'omelette'], cal: 155, p: 13, c: 1, f: 11 },
+        { k: ['rice', 'jasmine rice', 'brown rice'], cal: 215, p: 4, c: 45, f: 1 },
+        { k: ['oats', 'oatmeal', 'porridge'], cal: 230, p: 8, c: 40, f: 4 },
+        { k: ['pasta', 'noodles', 'ramen'], cal: 360, p: 12, c: 64, f: 5 },
+        { k: ['bread', 'toast', 'bagel', 'wrap', 'sandwich'], cal: 220, p: 8, c: 40, f: 3 },
+        { k: ['avocado'], cal: 160, p: 2, c: 8, f: 15 },
+        { k: ['banana'], cal: 105, p: 1, c: 27, f: 0 },
+        { k: ['apple', 'berries', 'fruit'], cal: 85, p: 1, c: 22, f: 0 },
+        { k: ['yogurt', 'greek yogurt'], cal: 150, p: 16, c: 9, f: 4 },
+        { k: ['protein shake', 'whey', 'protein'], cal: 140, p: 26, c: 4, f: 2 },
+        { k: ['milk', 'latte', 'flat white'], cal: 130, p: 8, c: 12, f: 6 },
+        { k: ['peanut butter', 'almonds', 'nuts'], cal: 190, p: 7, c: 6, f: 16 },
+        { k: ['burger', 'cheeseburger'], cal: 580, p: 30, c: 45, f: 30 },
+        { k: ['pizza'], cal: 620, p: 24, c: 70, f: 26 },
+        { k: ['salad', 'greens', 'broccoli', 'veggies'], cal: 90, p: 4, c: 12, f: 3 },
+        { k: ['potato', 'fries', 'sweet potato'], cal: 260, p: 4, c: 48, f: 6 },
+        { k: ['sushi', 'poke'], cal: 460, p: 24, c: 62, f: 11 },
+        { k: ['burrito', 'taco'], cal: 540, p: 28, c: 56, f: 22 }
+      ];
+      let cal = 0, p = 0, c = 0, f = 0, hits = 0;
+      db.forEach(item => {
+        if (item.k.some(word => t.includes(word))) {
+          cal += item.cal; p += item.p; c += item.c; f += item.f; hits++;
+        }
+      });
+      if (!hits) { cal = 450; p = 24; c = 48; f = 16; }
+      const cleanTitle = text.length > 36 ? text.slice(0, 36).trim() + '…' : text;
+      return { mealName: cleanTitle || 'Logged meal', calories: cal, protein: p, carbs: c, fat: f };
+    }
+
+    function fillMealForm(data) {
+      document.getElementById('mealName').value = data.mealName || 'Logged meal';
+      document.getElementById('mealCalories').value = Math.round(Number(data.calories) || 0);
+      document.getElementById('mealProtein').value = Math.round(Number(data.protein) || 0);
+      document.getElementById('mealCarbs').value = Math.round(Number(data.carbs) || 0);
+      document.getElementById('mealFat').value = Math.round(Number(data.fat) || 0);
+    }
+
+    function saveMeal() {
+      const name = document.getElementById('mealName').value.trim();
+      const calories = Number(document.getElementById('mealCalories').value);
+      const protein = Number(document.getElementById('mealProtein').value) || 0;
+      const carbs = Number(document.getElementById('mealCarbs').value) || 0;
+      const fat = Number(document.getElementById('mealFat').value) || 0;
+      const mealType = document.getElementById('mealTime').value;
+
+      if (!name || !calories) {
+        showToast('Enter a meal name and calories', true);
+        return;
+      }
+
+      getDayData(selectedDate).meals.unshift({
+        name, calories, protein, carbs, fat, mealType,
+        thumb: pendingMealImageDataUrl || null,
+        ts: Date.now()
+      });
+      saveStore();
+
+      ['mealDescInput', 'mealName', 'mealCalories', 'mealProtein', 'mealCarbs', 'mealFat'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      clearMealPhoto();
+      renderAll();
+      showToast(`Saved ${name} (${calories} kcal)`);
+    }
+
+    function deleteMeal(idx) {
+      getDayData(selectedDate).meals.splice(idx, 1);
+      saveStore();
+      renderAll();
+    }
+
+    // ==================== ACTIVITY & GARMIN ====================
+    function saveManualActivity() {
+      const type = document.getElementById('actType').value;
+      const title = document.getElementById('actTitle').value.trim() || type;
+      const duration = Number(document.getElementById('actDuration').value) || 30;
+      const calories = Number(document.getElementById('actBurn').value) || Math.round(duration * 7);
+
+      getDayData(selectedDate).activities.push({ type, title, duration, calories, source: 'manual', ts: Date.now() });
+      saveStore();
+
+      document.getElementById('actTitle').value = '';
+      document.getElementById('actBurn').value = '';
+      renderAll();
+      showToast(`Logged ${title} (${duration} min)`);
+    }
+
+    function deleteActivity(idx) {
+      getDayData(selectedDate).activities.splice(idx, 1);
+      saveStore();
+      renderAll();
+    }
+
+    function simulateGarminSync() {
+      const samples = [
+        { type: 'Running', title: 'Forerunner 165 · Easy 5K', duration: 29, distanceKm: '5.1', calories: 342 },
+        { type: 'Strength training', title: 'Forerunner 165 · Upper body', duration: 48, distanceKm: null, calories: 295 },
+        { type: 'Walking', title: 'Forerunner 165 · Recovery walk', duration: 35, distanceKm: '3.2', calories: 185 }
+      ];
+      const day = getDayData(selectedDate);
+      const pick = samples[day.activities.length % samples.length];
+      day.activities.push({ ...pick, source: 'garmin', ts: Date.now() });
+      saveStore();
+      renderAll();
+      showToast(`Imported ${pick.title}`);
+    }
+
+    function handleGarminFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = e.target.result;
+          let imported = [];
+          if (ext === 'csv') imported = parseGarminCSV(text);
+          else if (ext === 'tcx' || ext === 'xml') imported = parseGarminTCX(text);
+          else if (ext === 'gpx') imported = parseGarminGPX(text);
+
+          if (!imported.length) {
+            showToast('No activities found in file', true);
+            return;
+          }
+          const day = getDayData(selectedDate);
+          imported.slice(0, 5).forEach(act => day.activities.push({ ...act, source: 'garmin', ts: Date.now() }));
+          saveStore();
+          renderAll();
+          showToast(`Imported ${Math.min(imported.length, 5)} Garmin session(s)`);
+        } catch {
+          showToast('Could not parse Garmin file', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function parseGarminCSV(csv) {
+      const lines = csv.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return [];
+      const headers = splitCSVRow(lines[0]).map(h => h.toLowerCase());
+      const idxType = headers.findIndex(h => h.includes('activity type'));
+      const idxTitle = headers.findIndex(h => h.includes('title'));
+      const idxTime = headers.findIndex(h => h === 'time' || h.includes('moving time'));
+      const idxCal = headers.findIndex(h => h.includes('calories'));
+      const idxDist = headers.findIndex(h => h.includes('distance'));
+
+      const results = [];
+      for (let i = 1; i < Math.min(lines.length, 6); i++) {
+        const cols = splitCSVRow(lines[i]);
+        if (cols.length < 2) continue;
+        const type = cols[idxType] || 'Garmin activity';
+        const title = cols[idxTitle] || type;
+        const duration = parseTimeToMin(cols[idxTime]) || 30;
+        const calories = parseInt((cols[idxCal] || '0').replace(/,/g, ''), 10) || Math.round(duration * 7);
+        const distVal = parseFloat((cols[idxDist] || '').replace(/,/g, ''));
+        results.push({ type, title, duration, calories, distanceKm: !isNaN(distVal) && distVal > 0 ? distVal.toFixed(1) : null });
+      }
+      return results;
+    }
+
+    function splitCSVRow(row) {
+      const out = []; let cur = '', inQ = false;
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseTimeToMin(str) {
+      if (!str) return 0;
+      const parts = str.split(':').map(Number);
+      if (parts.length === 3) return Math.max(1, Math.round(parts[0] * 60 + parts[1] + parts[2] / 60));
+      if (parts.length === 2) return Math.max(1, Math.round(parts[0] + parts[1] / 60));
+      return Math.round(parseFloat(str) || 0);
+    }
+
+    function parseGarminTCX(xmlStr) {
+      const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
+      return Array.from(doc.getElementsByTagName('Activity')).map(act => {
+        const sport = act.getAttribute('Sport') || 'Workout';
+        let sec = 0, cal = 0, meters = 0;
+        Array.from(act.getElementsByTagName('Lap')).forEach(lap => {
+          sec += parseFloat(lap.getElementsByTagName('TotalTimeSeconds')[0]?.textContent || 0);
+          cal += parseFloat(lap.getElementsByTagName('Calories')[0]?.textContent || 0);
+          meters += parseFloat(lap.getElementsByTagName('DistanceMeters')[0]?.textContent || 0);
+        });
+        return { type: sport, title: `Garmin ${sport}`, duration: Math.max(1, Math.round(sec / 60)), calories: Math.round(cal), distanceKm: meters > 50 ? (meters / 1000).toFixed(2) : null };
+      });
+    }
+
+    function parseGarminGPX(xmlStr) {
+      const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
+      const name = doc.getElementsByTagName('name')[0]?.textContent || 'Garmin GPX session';
+      const pts = Array.from(doc.getElementsByTagName('trkpt'));
+      if (!pts.length) return [];
+      const times = pts.map(p => p.getElementsByTagName('time')[0]?.textContent).filter(Boolean).map(t => new Date(t).getTime());
+      const duration = times.length >= 2 ? Math.max(1, Math.round((times[times.length - 1] - times[0]) / 60000)) : 30;
+      let distKm = 0;
+      for (let i = 1; i < pts.length; i++) {
+        distKm += haversineKm(
+          parseFloat(pts[i - 1].getAttribute('lat')), parseFloat(pts[i - 1].getAttribute('lon')),
+          parseFloat(pts[i].getAttribute('lat')), parseFloat(pts[i].getAttribute('lon'))
+        );
+      }
+      return [{ type: 'Outdoor activity', title: name, duration, calories: Math.round(duration * 8), distanceKm: distKm > 0.05 ? distKm.toFixed(2) : null }];
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // ==================== WIDGET BRIDGE (SCRIPTABLE) ====================
+    function buildWidgetPayload() {
+      const todayKey = getLocalDateKey(0);
+      const m = getDayMetrics(todayKey);
+      const s = store.settings;
+      return {
+        date: todayKey,
+        cutoff: s.cutoffTime,
+        water: m.water,
+        waterTarget: s.waterTarget,
+        calories: m.calories,
+        calorieTarget: s.calorieTarget,
+        creatineTaken: m.creatineMet,
+        creatineTarget: s.creatineTarget,
+        creatineStreak: computeCreatineStreak(),
+        sessions: m.activitiesCount,
+        sessionTarget: s.activityTarget,
+        metCount: m.metCount,
+        flags: m.flags,
+        missing: m.missing,
+        appUrl: window.location.href
+      };
+    }
+
+    function syncToScriptableWidget() {
+      const payload = encodeURIComponent(JSON.stringify(buildWidgetPayload()));
+      window.location.href = `scriptable:///run/CadenceWidget?data=${payload}`;
+      showToast('Opening Scriptable to refresh widget');
+    }
+
+    async function copyWidgetPayload() {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildWidgetPayload(), null, 2));
+        showToast('Widget snapshot copied to clipboard');
+      } catch {
+        showToast('Clipboard unavailable in this browser', true);
+      }
+    }
+
+    // ==================== SETTINGS & NOTIFICATIONS ====================
+    function saveSettings() {
+      store.settings.cutoffTime = document.getElementById('cutoffInput').value || '20:30';
+      store.settings.alertsEnabled = document.getElementById('alertsEnabled').value === 'true';
+      store.settings.waterTarget = Math.max(500, Number(document.getElementById('targetWater').value) || 3000);
+      store.settings.calorieTarget = Math.max(800, Number(document.getElementById('targetCalories').value) || 2400);
+      store.settings.creatineTarget = Math.max(1, Number(document.getElementById('targetCreatine').value) || 5);
+      store.settings.activityTarget = Math.max(1, Number(document.getElementById('targetActivities').value) || 2);
+      store.settings.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      saveStore();
+      renderAll();
+      showToast('Settings saved');
+    }
+
+    async function requestNotifPermission() {
+      if (!('Notification' in window)) {
+        showToast('Add Cadence to your iPhone Home Screen first', true);
+        return;
+      }
+      const res = await Notification.requestPermission();
+      renderSettingsTab();
+      showToast(res === 'granted' ? 'Notifications enabled' : 'Notification permission declined', res !== 'granted');
+    }
+
+    function triggerFailureNotification(isTest = false) {
+      const m = getDayMetrics(getLocalDateKey(0));
+      const body = m.missing.length
+        ? `Incomplete today: ${m.missing.join(', ')}`
+        : 'All four daily targets complete';
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(isTest ? 'Cadence · Test alert' : 'Cadence · Daily target missed', {
+          body,
+          tag: 'cadence-daily-alert'
+        });
+      }
+      showToast(body, m.missing.length > 0);
+    }
+
+    function testFailureAlert() {
+      triggerFailureNotification(true);
+    }
+
+    function checkCutoffLoop() {
+      if (!store.settings.alertsEnabled) return;
+      const todayKey = getLocalDateKey(0);
+      if (store.lastAlertDate === todayKey) return;
+      const now = new Date();
+      const [ch, cm] = store.settings.cutoffTime.split(':').map(Number);
+      if (now.getHours() > ch || (now.getHours() === ch && now.getMinutes() >= cm)) {
+        const m = getDayMetrics(todayKey);
+        if (m.missing.length > 0) {
+          store.lastAlertDate = todayKey;
+          saveStore();
+          triggerFailureNotification(false);
+        }
+      }
+    }
+
+    // ==================== BACKUP & NAVIGATION ====================
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cadence-backup-${getLocalDateKey(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.days) throw new Error();
+          store = { settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }, days: parsed.days, lastAlertDate: parsed.lastAlertDate || '' };
+          saveStore();
+          renderAll();
+          showToast('Backup restored');
+        } catch {
+          showToast('Invalid backup file', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimer;
+    function showToast(msg, isWarn = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('warn', isWarn);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // Crisp Apple Touch Icon
+    (function setupAppleTouchIcon() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180; c.height = 180;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#141413';
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.strokeStyle = 'rgba(246, 246, 245, 0.16)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(90, 90, 50, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#1A5D4A';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(90, 90, 50, -Math.PI / 2, Math.PI * 0.95);
+        ctx.stroke();
+        ctx.fillStyle = '#F6F6F5';
+        ctx.beginPath();
+        ctx.arc(90, 90, 6, 0, Math.PI * 2);
+        ctx.fill();
+        const link = document.createElement('link');
+        link.rel = 'apple-touch-icon';
+        link.href = c.toDataURL('image/png');
+        document.head.appendChild(link);
+      } catch {}
+    })();
+
+    renderAll();
+    checkCutoffLoop();
+    setInterval(checkCutoffLoop, 60000);
+  </script>
+</body>
+</html>
